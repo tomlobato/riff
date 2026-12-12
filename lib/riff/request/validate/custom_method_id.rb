@@ -41,9 +41,9 @@ module Riff
         def id_presence
           return @id_presence if defined?(@id_presence)
         
-          @id_presence = "#{context.action_class}::ID_PRESENCE".constantize
-        rescue NameError
-          @id_presence = DEFAULT_ID_PRESENCE
+          klass = context.action_class
+          # Só a constante que falta cai no padrão; outro NameError sobe.
+          @id_presence = defined?(klass::ID_PRESENCE) ? klass::ID_PRESENCE : DEFAULT_ID_PRESENCE
         end
       end
     end

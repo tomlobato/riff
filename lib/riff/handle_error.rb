@@ -30,8 +30,17 @@ module Riff
 
     def riff_error_body
       body = base_error_body
-      body[:msg][:fields] = @error.field_errors if @error.field_errors.present?
+      body[:msg][:fields] = normalize_fields(@error.field_errors) if @error.field_errors.present?
+      body[:data] = @error.data if @error.data.present?
       body
+    end
+
+    # C1: errors by field are always {field: [msg, ...]}. Nested hashes (dry-validation) recurse;
+    # a non-hash value at the top is passed through untouched.
+    def normalize_fields(fields)
+      return fields unless fields.is_a?(Hash)
+
+      fields.transform_values { |val| val.is_a?(Hash) ? normalize_fields(val) : Array(val) }
     end
 
     def base_error_body
@@ -61,8 +70,11 @@ module Riff
       Conf.default_response_icons[key]
     end
 
+    # The technical message. With Conf.show_error_detail off (production) it is kept only for a Riff
+    # 4xx, whose message is the reason of a refused request; a 5xx or a non-Riff exception may carry
+    # SQL, internal names or an external service's body, so it stays in the log only.
     def detail_msg
-      return unless Conf.show_error_detail
+      return unless Conf.show_error_detail || riff_error_400?
       return @error.message if @error.message != @error.class.name
       return message_from_class_name if riff_error_400?
     end

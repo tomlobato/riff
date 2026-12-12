@@ -24,8 +24,12 @@ module Riff
           request.path
         end
 
+        # IP do cliente pelo Rack: o X-Forwarded-For, do fim para o começo, sem os proxies de rede privada,
+        # e o REMOTE_ADDR quando não há XFF. O antigo Riff::Request::RemoteIp lia `headers` do plugin
+        # request_headers do Roda, que prefixa HTTP_ (HTTP_X_FORWARDED_FOR virava HTTP_HTTP_X_FORWARDED_FOR):
+        # ignorava o XFF do ingress e aceitava um `Http-X-Forwarded-For` mandado pelo cliente.
         def remote_ip
-          @remote_ip ||= Riff::Request::RemoteIp.new(headers).call
+          @remote_ip ||= request.ip
         end
 
         def request_method

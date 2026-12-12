@@ -30,11 +30,10 @@ module Riff
       @used_fallback = klass.nil?
       klass ||= Riff::FallbackValidator
 
-      case klass.superclass.to_s
-      when "Riff::Validator"
-        klass
-      when "Riff::DynamicValidator"
+      if klass <= Riff::DynamicValidator
         klass.new.klass(@context)
+      elsif klass <= Riff::Validator
+        klass
       else
         raise(
           Exceptions::NotImplemented,

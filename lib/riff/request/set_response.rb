@@ -20,6 +20,10 @@ module Riff
 
       def check_body!
         Riff::Request::ResponseBodyValidator.new(@result.body).call if @result.body && !@result.body.is_a?(String)
+      rescue StandardError => e
+        # Corpo fora do contrato é falha do servidor: sai no envelope de erro, pelo mesmo ErrorHandler.
+        desc, status = ErrorHandler.handle(e)
+        @result = Result.new(desc, status: status, headers: ErrorHandler.headers(e))
       end
 
       def content_type

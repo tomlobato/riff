@@ -17,8 +17,13 @@ module Riff
         [Conf.resources_base_module, module_name, :Authorize]
       end
 
+      # The 403 detail of a Riff 4xx reaches any logged user, in production too: it never names a class.
+      # The class goes to the log.
       def run
-        raise_authorization_error!("Class #{class_nodes.join("::")} must be implemented") unless @authorizer_class
+        unless @authorizer_class
+          Conf.logger.warn("[riff] #{class_nodes.join("::")} not found: 403")
+          raise_authorization_error!("authorization not implemented for this resource")
+        end
 
         handle_result(check_permission)
       end
@@ -27,7 +32,8 @@ module Riff
         instance = @authorizer_class.new(@context, user)
         method = "#{@context.action}?".to_sym
         unless instance.respond_to?(method)
-          raise_authorization_error!("Method #{method} must be implemented in #{@authorizer_class}")
+          Conf.logger.warn("[riff] #{method} not implemented in #{@authorizer_class}: 403")
+          raise_authorization_error!("authorization not implemented for this action")
         end
 
         instance.__send__(method)

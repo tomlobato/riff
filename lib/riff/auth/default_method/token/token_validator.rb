@@ -5,14 +5,23 @@ module Riff
     module DefaultMethod
       module Token
         class TokenValidator
-          def initialize(authorization_token, purpose)
-            @message = decode(authorization_token, purpose)
+          attr_reader :message
+
+          # message: an already decoded payload (the refresh grace re-validates one with the session's current
+          # auth_token); without it, authorization_token is decoded for purpose.
+          def initialize(authorization_token, purpose, message: nil)
+            @message = message || decode(authorization_token, purpose)
           end
 
           def call
-            raise(Exceptions::AuthFailure) unless valid?
+            user_or_nil || raise(Exceptions::AuthFailure)
+          end
+
+          def user_or_nil
+            return unless valid?
 
             user.inpersonator_id = @message[:inpersonator_id] if @message[:inpersonator_id]
+            user.inpersonator_type = @message[:inpersonator_type] if @message[:inpersonator_type] && user.respond_to?(:inpersonator_type=)
             user.user_token = user_token
             user
           end

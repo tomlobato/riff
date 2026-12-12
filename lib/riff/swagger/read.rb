@@ -58,13 +58,19 @@ module Riff
       end
 
       # Discover paths from explicit Actions::* class files (overwrites standard entries)
+      # Util.const_get answers nil only for a missing constant: a NameError raised inside a resource
+      # file (a typo in an action) propagates instead of silently dropping the resource from the OAS.
       def handle_custom_actions(model_name)
-        actions_mod = "#{@res_mod}::#{model_name}::Actions".constantize
+        actions_mod = resource_const(model_name, :Actions)
+        return unless actions_mod
+
         actions_mod.constants.each do |action_name|
           handle_action(model_name, action_name)
         end
-      rescue NameError
-        nil
+      end
+
+      def resource_const(model_name, *nodes)
+        Util.const_get(@res_mod, model_name, *nodes, anchor: true)
       end
 
       def handle_action(model_name, action_name)
@@ -102,27 +108,19 @@ module Riff
       end
 
       def validator_class(model_name, action_name)
-        "#{@res_mod}::#{model_name}::Validators::#{action_name}".constantize
-      rescue NameError
-        Riff::FallbackValidator
+        resource_const(model_name, :Validators, action_name.to_s.camelize) || Riff::FallbackValidator
       end
 
+      # Falls back to Riff::Enable defaults if the resource has Settings but no Enable.
       def enable_instance(model_name)
-        "#{@res_mod}::#{model_name}::Enable".constantize.new
-      rescue NameError
-        # Fall back to Riff::Enable defaults if resource has Settings but no Enable
-        begin
-          "#{@res_mod}::#{model_name}::Settings".constantize
-          Riff::Enable.new
-        rescue NameError
-          nil
-        end
+        enable = resource_const(model_name, :Enable)
+        return enable.new if enable
+
+        Riff::Enable.new if resource_const(model_name, :Settings)
       end
 
       def settings_instance(model_name)
-        "#{@res_mod}::#{model_name}::Settings".constantize.new
-      rescue NameError
-        nil
+        resource_const(model_name, :Settings)&.new
       end
 
       def find_node1(model_name)
@@ -137,9 +135,7 @@ module Riff
       end
 
       def custom_action_verb(custom_action_class)
-        "#{custom_action_class}::VERB".constantize
-      rescue NameError
-        Riff::HttpVerbs::POST
+        defined?(custom_action_class::VERB) ? custom_action_class::VERB : Riff::HttpVerbs::POST
       end
 
       def find_node2(action_name, action_class)

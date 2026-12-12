@@ -43,9 +43,9 @@ module Riff
         def custom_action_verb
           return @custom_action_verb if defined?(@custom_action_verb)
   
-          @custom_action_verb = "#{context.custom_action_class}::VERB".constantize
-        rescue NameError
-          @custom_action_verb = Riff::HttpVerbs::POST
+          klass = context.custom_action_class
+          # Só a constante que falta cai no padrão; outro NameError sobe.
+          @custom_action_verb = defined?(klass::VERB) ? klass::VERB : Riff::HttpVerbs::POST
         end
       end
     end

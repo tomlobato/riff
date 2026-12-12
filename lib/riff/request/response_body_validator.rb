@@ -99,13 +99,11 @@ end
 #     }
 #   },
 #   meta: {
-#     pagination: {
-#       total: 1,
-#       per_page: 1,
-#       current_page: 1,
-#       total_pages: 1
-#     }
-#    }
+#     page: 1,
+#     per_page: 1,
+#     total: 1,
+#     total_pages: 1
+#   }
 #   extra: {
 #     x: "string",
 #     y: "string",

@@ -21,8 +21,12 @@ module Riff
             JWT.encode(payload, secret_key, ALGORITHM)
           end
 
-          def decode(message:, purpose:)
-            decoded = JWT.decode(message, secret_key, true, { algorithm: ALGORITHM })
+          # require_exp: a token without exp would never expire, so it is refused by default. Pass false only
+          # for a purpose whose tokens are legitimately minted without exp.
+          def decode(message:, purpose:, require_exp: true)
+            options = { algorithm: ALGORITHM }
+            options[:required_claims] = ["exp"] if require_exp
+            decoded = JWT.decode(message, secret_key, true, options)
             payload = decoded.first
             return unless payload["purpose"] == purpose.to_s
 

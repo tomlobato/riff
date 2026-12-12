@@ -10,6 +10,8 @@ module Riff
       def call
         raise(Exceptions::AuthFailure) unless user
 
+        # Same account checks as sign-in and refresh (e.g. disabled user or company).
+        Conf.on_user&.new(user, :check)&.call
         Request::Result.new({ data: build_data })
       end
 

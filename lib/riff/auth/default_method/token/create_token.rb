@@ -22,8 +22,19 @@ module Riff
             {
               user_id: @user.id,
               auth_token: @user.user_token.authentication_token,
-              inpersonator_id: @user.inpersonator_id
+              # Session row: lets the refresh tell a rotated-away token of this session (grace or reuse)
+              # from an unknown one.
+              token_id: @user.user_token.id,
+              inpersonator_id: @user.inpersonator_id,
+              **inpersonator_type_field
             }
+          end
+
+          # Tipo de quem impersona, quando o user tem: vai no JWT e na linha do token, para o refresh manter. Sem ele,
+          # nem a chave entra (JWT e token class de quem não usa ficam como eram).
+          def inpersonator_type_field
+            type = @user.inpersonator_type if @user.respond_to?(:inpersonator_type)
+            type ? { inpersonator_type: type } : {}
           end
 
           def purpose
@@ -35,7 +46,8 @@ module Riff
               user_id: @user.id,
               inpersonator_id: @user.inpersonator_id,
               authentication_token: Util.generate_authentication_token,
-              created_at: Time.now
+              created_at: Time.now,
+              **inpersonator_type_field
             ).save_without_log
           end
         end

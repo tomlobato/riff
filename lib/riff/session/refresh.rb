@@ -8,23 +8,24 @@ module Riff
       end
 
       def call
-        raise(Exceptions::AuthFailure) unless user
-
-        Auth::DefaultMethod::Token::UpdateAuthToken.new(user).call
+        # Same account checks as sign-in (e.g. disabled user or company): a session is only renewed for
+        # an account that could still sign in.
+        Conf.on_user&.new(rotation.user, :refresh)&.call
+        rotation.rotate!
         Request::Result.new({ data: body })
       end
 
       private
 
-      def user
-        @user ||= ::Riff::Auth::DefaultMethod::Token::TokenValidator.new(
-          @headers["Authorization"]&.sub(/\ABearer /i, ""), :refresh_token
-        ).call
+      def rotation
+        @rotation ||= Auth::DefaultMethod::Token::RefreshRotation.new(
+          @headers["Authorization"]&.sub(/\ABearer /i, "")
+        )
       end
 
       def body
         {
-          tokens: ::Riff::Auth::DefaultMethod::Token::CreateTokens.new(user).call
+          tokens: ::Riff::Auth::DefaultMethod::Token::CreateTokens.new(rotation.user).call
         }
       end
     end

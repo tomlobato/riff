@@ -20,7 +20,7 @@ module Riff
         Chain.new(context).call
       rescue StandardError => e
         desc, status = ErrorHandler.handle(e)
-        Result.new(desc, status: status)
+        Result.new(desc, status: status, headers: ErrorHandler.headers(e))
       end
     end
   end

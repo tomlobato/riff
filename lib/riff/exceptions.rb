@@ -5,7 +5,7 @@ module Riff
     class RiffError < StandardError
       JSON = false
 
-      attr_accessor :display_msg, :field_errors, :raw_msg, :icon
+      attr_accessor :display_msg, :field_errors, :raw_msg, :icon, :data
 
       # Creates a RiffError instance.
 
@@ -14,18 +14,20 @@ module Riff
       #   Defaults to #message_from_class_name if WEB_STATUS is 4*, and Conf.default_display_error_msg otherwise.
       # field_errors: hash, errors by field, shown to user on invalid form submits.
       # raw_msg: hash, raw error message sent to frontend. If set, no other parameters are used.
+      # data: hash, sent as the response's `data` (e.g. a coded error's `{ code: ... }`).
 
-      def self.create(message = nil, display_msg: nil, icon: nil, field_errors: nil, raw_msg: nil)
+      def self.create(message = nil, display_msg: nil, icon: nil, field_errors: nil, raw_msg: nil, data: nil)
         new(message).tap do |e|
           e.display_msg = display_msg
           e.icon = icon
           e.field_errors = field_errors
           e.raw_msg = raw_msg
+          e.data = data
         end
       end
 
-      def self.raise!(message = nil, display_msg: nil, icon: nil, field_errors: nil, raw_msg: nil)
-        raise(create(message, display_msg: display_msg, icon: icon, field_errors: field_errors, raw_msg: raw_msg))
+      def self.raise!(message = nil, display_msg: nil, icon: nil, field_errors: nil, raw_msg: nil, data: nil)
+        raise(create(message, display_msg: display_msg, icon: icon, field_errors: field_errors, raw_msg: raw_msg, data: data))
       end
 
       def message_from_class_name
@@ -45,6 +47,10 @@ module Riff
       WEB_STATUS = 422
     end
 
+    class Error409 < RiffError
+      WEB_STATUS = 409
+    end
+
     class Error428 < RiffError
       WEB_STATUS = 428
     end
@@ -57,14 +63,30 @@ module Riff
       WEB_STATUS = 500
     end
 
+    # Load shedding, not a failure: an immediate 503 with optional `headers` (e.g. Retry-After). Not sent
+    # to the error reporter (see ErrorHandler.riff_5xx?).
+    class ServiceUnavailable < RiffError
+      WEB_STATUS = 503
+
+      attr_accessor :headers
+    end
+
     # 40*
     class AuthFailure < Error401
+    end
+
+    # A refresh token already rotated away was presented again outside the grace window: the session
+    # is revoked and the event goes to Conf.error_reporter (stolen token or a client that lost its tokens).
+    class RefreshTokenReused < AuthFailure
     end
 
     class InvalidCredentials < Error401
     end
 
     class AuthorizationFailure < Error403
+    end
+
+    class Conflict < Error409
     end
 
     class InvalidPathNodes < Error422

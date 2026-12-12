@@ -4,10 +4,12 @@ module Riff
   module Actions
     module Helpers
       class Order
-        def initialize(param_order, model_class, allow_extra_fields: nil)
+        # columns: as colunas que podem ordenar (default: todas as do model).
+        def initialize(param_order, model_class, allow_extra_fields: nil, columns: nil)
           @param_order = param_order
           @model_class = model_class
           @allow_extra_fields = allow_extra_fields
+          @columns = columns || model_class.columns
         end
 
         def order
@@ -35,7 +37,7 @@ module Riff
         end
 
         def validate_field!(name, direction)
-          unless @model_class.columns.include?(name) || @allow_extra_fields.to_a.map(&:to_sym).include?(name)
+          unless @columns.include?(name) || @allow_extra_fields.to_a.map(&:to_sym).include?(name)
             raise_invalid_params!(name)
           end
           raise_invalid_params!("#{name}:#{direction}") if direction.present? && !direction.to_s.downcase.in?(

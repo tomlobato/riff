@@ -5,6 +5,7 @@ module Riff
     class Chain
       HANDLERS = [
         RequestHandlers::Auth,
+        RequestHandlers::PathId,
         RequestHandlers::Authorization,
         RequestHandlers::CheckParams,
         RequestHandlers::Action

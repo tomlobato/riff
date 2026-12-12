@@ -37,6 +37,8 @@ module Riff
         if body.is_a?(Hash)
           body = body.reject { |_k, v| v.blank? && v != false && !v.is_a?(Array) }
         end
+        return body unless body.is_a?(Hash)
+
         body.merge(success: success?)
       end
 
